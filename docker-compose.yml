@@ -1,0 +1,249 @@
+﻿
+services:
+
+  # =========================
+  # IDENTITY
+  # =========================
+  identity_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: identity_db
+    volumes:
+      - identity_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  identity_service:
+    build: ./services/identity_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8000 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@identity_db:5432/identity_db
+    depends_on:
+      identity_db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+
+  # =========================
+  # PATIENT
+  # =========================
+  patient_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: patient_db
+    volumes:
+      - patient_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  patient_service:
+    build: ./services/patient_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8001 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@patient_db:5432/patient_db
+    depends_on:
+      patient_db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+
+
+  # =========================
+  # CLINICAL
+  # =========================
+  clinical_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clinical_db
+    volumes:
+      - clinical_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  clinical_service:
+    build: ./services/clinical_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8002 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@clinical_db:5432/clinical_db
+    depends_on:
+      clinical_db:
+        condition: service_healthy
+    ports:
+      - "8002:8002"
+
+
+  # =========================
+  # PHARMACY
+  # =========================
+  pharmacy_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pharmacy_db
+    volumes:
+      - pharmacy_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pharmacy_service:
+    build: ./services/pharmacy_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8003 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@pharmacy_db:5432/pharmacy_db
+    depends_on:
+      pharmacy_db:
+        condition: service_healthy
+    ports:
+      - "8003:8003"
+
+
+  # =========================
+  # LABORATORY
+  # =========================
+  laboratory_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: laboratory_db
+    volumes:
+      - laboratory_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  laboratory_service:
+    build: ./services/laboratory_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8004 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@laboratory_db:5432/laboratory_db
+    depends_on:
+      laboratory_db:
+        condition: service_healthy
+    ports:
+      - "8004:8004"
+
+
+  # =========================
+  # BILLING
+  # =========================
+  billing_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: billing_db
+    volumes:
+      - billing_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  billing_service:
+    build: ./services/billing_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8005 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@billing_db:5432/billing_db
+    depends_on:
+      billing_db:
+        condition: service_healthy
+    ports:
+      - "8005:8005"
+
+
+  # =========================
+  # REPORTING
+  # =========================
+  reporting_db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: reporting_db
+    volumes:
+      - reporting_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  reporting_service:
+    build: ./services/reporting_service
+    working_dir: /code
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py runserver 0.0.0.0:8006 --noreload
+      "
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@reporting_db:5432/reporting_db
+    depends_on:
+      reporting_db:
+        condition: service_healthy
+    ports:
+      - "8006:8006"
+
+
+volumes:
+  identity_db_data:
+  patient_db_data:
+  clinical_db_data:
+  pharmacy_db_data:
+  laboratory_db_data:
+  billing_db_data:
+  reporting_db_data:

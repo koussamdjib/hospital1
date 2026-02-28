@@ -1,0 +1,295 @@
+PROJECT: Ethiopia National Hospital Information System (HIS)
+IMPLEMENTATION MODEL: Private sector implementation → Federal Ministry handover ready
+PHASE 1: Somali Region Pilot – Aysha’a District Hospital
+ARCHITECTURE: Offline-First + Microservices + National Scalability
+
+============================================================
+STRATEGIC CONTEXT
+============================================================
+
+This system is designed by a private structure for later handover to:
+Federal Ministry of Health (FMoH) Ethiopia.
+
+Requirements:
+- Must work in low-connectivity areas (Somali Region rural context)
+- Must support offline operation at hospital level
+- Must synchronize with regional server when internet is available
+- Must later scale to all Ethiopian regions
+- Must support federal reporting and aggregation
+
+Primary Pilot:
+- Country: Ethiopia
+- Region: Somali Region
+- Zone: Sitti Zone
+- Woreda: Aysha
+- Facility: Aysha District Hospital
+
+============================================================
+GLOBAL ARCHITECTURE STYLE
+============================================================
+
+Architecture pattern:
+- Microservices (modular but deployable independently)
+- Each hospital runs LOCAL NODE (offline capable)
+- Regional server aggregates
+- Federal server aggregates nationally
+
+Deployment layers:
+
+[Hospital Local Server]
+    ↓ sync
+[Regional Server – Somali Region]
+    ↓ sync
+[Federal National Server]
+
+============================================================
+MICROSERVICES DESIGN
+============================================================
+
+Create separate Django services:
+
+1) identity-service
+   - Users
+   - Roles
+   - JWT
+   - Audit logs
+
+2) patient-service
+   - Patient
+   - Demographics
+   - Insurance
+
+3) clinical-service
+   - Visit
+   - Triage
+   - Consultation
+   - Diagnosis
+   - ICD10
+
+4) pharmacy-service
+   - Prescription
+   - Stock
+   - Medication
+
+5) laboratory-service
+   - Lab requests
+   - Results
+
+6) billing-service
+   - Facture
+   - Billing lines
+   - Payments
+
+7) reporting-service
+   - Aggregated indicators
+   - Federal export format
+
+Each service:
+- Own PostgreSQL schema
+- UUID primary keys
+- REST API
+- Service-to-service communication via internal API
+- Use event-driven pattern where needed
+
+============================================================
+OFFLINE-FIRST REQUIREMENTS
+============================================================
+
+Hospital node must:
+
+- Operate fully offline
+- Store all data locally
+- Queue synchronization events
+- Sync when connection detected
+- Conflict resolution:
+    - Last write wins for non-critical fields
+    - No overwrite for financial transactions
+    - Audit conflicts
+
+Implement:
+
+- SyncQueue model
+- ChangeLog model
+- SyncStatus field per record
+- Background sync worker
+
+Data Sync Strategy:
+
+- Outbox pattern
+- Record version field (integer)
+- updated_at timestamps
+- UUID universal IDs
+
+============================================================
+DATABASE STRUCTURE RULES
+============================================================
+
+ALL services must include:
+
+BaseModel:
+- uuid (primary key)
+- hospital_id
+- version
+- sync_status
+- created_at
+- updated_at
+- created_by
+
+============================================================
+ETHIOPIA LOCALIZATION REQUIREMENTS
+============================================================
+
+Patient structure:
+
+- first_name
+- father_name
+- grandfather_name
+- mother_name (REQUIRED)
+- gender
+- date_of_birth
+- phone (+251 format)
+- region
+- zone
+- woreda
+- kebele
+- insurance_type
+
+Insurance types:
+
+- CBHI
+- Government Employee
+- Private
+- Uninsured
+
+Visit types:
+
+- OPD
+- Emergency
+- MCH
+- TB
+- Chronic
+
+============================================================
+SEEDING REQUIREMENT (CRITICAL)
+============================================================
+
+DO NOT USE:
+- JSON fixtures
+- Static mock files
+
+Implement:
+
+Custom management command:
+    python manage.py seed_system
+
+Seed programmatically:
+
+- Ethiopia
+- Somali Region
+- Sitti Zone
+- Aysha Woreda
+- Aysha District Hospital
+- ICD10 common Ethiopian codes
+- 50 common public hospital medications
+- 20 lab test types
+- 10 imaging types
+- Consultation base tariff
+- Lab tariffs
+- Imaging tariffs
+- User roles:
+    Admin
+    Doctor
+    Nurse
+    Lab Tech
+    Pharmacist
+    Cashier
+
+Create initial super admin:
+username: admin
+password: Admin@123
+
+Seeding must be idempotent.
+
+============================================================
+BUSINESS LOGIC RULES
+============================================================
+
+Prescription (validated):
+    - Deduct stock
+    - Create billing line
+    - Generate sync event
+
+Lab request:
+    - Create billing line
+    - Generate sync event
+
+Hospitalization:
+    - Daily billing auto generation
+
+Payment:
+    - Lock facture
+    - Mark visit financial_status
+    - Prevent modification after full payment
+
+All critical operations must use atomic transactions.
+
+============================================================
+FRONTEND REQUIREMENTS (REACT)
+============================================================
+
+Architecture:
+
+- Offline cache using IndexedDB
+- Service worker
+- Sync status indicator
+- Conflict notification UI
+- Role-based routing
+- Fast OPD workflow
+
+Workflow:
+
+PATIENT
+  → VISIT
+  → TRIAGE
+  → CONSULTATION
+  → PRESCRIPTION/LAB
+  → BILLING
+  → PAYMENT
+
+UI must work even if backend temporarily unreachable.
+
+============================================================
+SECURITY & FEDERAL HANDOVER REQUIREMENTS
+============================================================
+
+- JWT authentication
+- Role-based permissions
+- Audit logging
+- Encrypted database fields for sensitive diagnosis (TB, HIV)
+- Export capability for FMoH reporting
+- Docker-ready
+- Environment-based config
+- Clear documentation comments
+
+============================================================
+DELIVERABLES TO GENERATE
+============================================================
+
+1) Full microservice folder structure
+2) Docker compose for:
+    - All services
+    - PostgreSQL per service
+3) API Gateway configuration
+4) Models with sync fields
+5) Background sync worker
+6) Seeding command
+7) Event outbox implementation
+8) React offline structure
+9) Sync status UI
+10) Federal reporting endpoint
+
+DO NOT SIMPLIFY.
+DO NOT REMOVE OFFLINE LOGIC.
+DO NOT USE MOCK DATA FILES.
+SEED PROGRAMMATICALLY.
+WRITE CLEAN ENTERPRISE CODE.
